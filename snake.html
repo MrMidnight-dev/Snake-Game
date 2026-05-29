@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Snake — MrMidnight</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --bg3: #18181f;
+      --border2: rgba(255,255,255,0.14);
+      --accent: #7c6af5;
+      --accent2: #a599ff;
+      --green: #39ff8a;
+      --red: #ff4466;
+      --text: #f0eeff;
+      --muted: #8b8aa0;
+      --mono: 'Space Mono', monospace;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+      user-select: none;
+    }
+
+    .header { text-align: center; margin-bottom: 2rem; }
+
+    .header .tag {
+      font-size: 11px;
+      color: var(--accent);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .header .tag::before,
+    .header .tag::after {
+      content: '';
+      display: inline-block;
+      width: 20px;
+      height: 1px;
+      background: var(--accent);
+    }
+
+    .header h1 {
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--green);
+      text-shadow: 0 0 20px rgba(57,255,138,0.3);
+    }
+
+    .scoreboard { display: flex; gap: 2rem; margin-bottom: 1.2rem; }
+
+    .score-item { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+
+    .score-label { font-size: 10px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+
+    .score-val { font-size: 20px; font-weight: 700; color: var(--text); min-width: 40px; text-align: center; }
+    .score-val.green { color: var(--green); }
+
+    .canvas-wrap { position: relative; border: 1px solid var(--border2); border-radius: 4px; overflow: hidden; }
+
+    canvas { display: block; }
+
+    .overlay {
+      position: absolute; inset: 0;
+      background: rgba(10,10,15,0.92);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 1rem; transition: opacity 0.3s;
+    }
+
+    .overlay.hidden { opacity: 0; pointer-events: none; }
+
+    .overlay-title { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.01em; }
+    .overlay-title.green { color: var(--green); }
+    .overlay-title.red   { color: var(--red); }
+
+    .overlay-sub { font-size: 12px; color: var(--muted); letter-spacing: 0.06em; text-align: center; line-height: 1.8; }
+
+    .btn-start {
+      margin-top: 0.5rem;
+      font-family: var(--mono);
+      font-size: 13px;
+      padding: 10px 28px;
+      border-radius: 4px;
+      border: 1px solid var(--green);
+      background: transparent;
+      color: var(--green);
+      cursor: pointer;
+      letter-spacing: 0.08em;
+      transition: all 0.2s;
+      text-transform: uppercase;
+    }
+
+    .btn-start:hover { background: var(--green); color: var(--bg); }
+
+    .controls {
+      margin-top: 1.2rem;
+      display: flex; gap: 1.5rem;
+      font-size: 11px; color: var(--muted); letter-spacing: 0.06em;
+    }
+
+    .controls span { display: flex; align-items: center; gap: 6px; }
+
+    .key {
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      border-radius: 3px;
+      padding: 2px 6px;
+      font-size: 10px;
+      color: var(--text);
+    }
+
+    .back { margin-top: 2rem; font-size: 12px; color: var(--muted); text-decoration: none; letter-spacing: 0.06em; transition: color 0.2s; }
+    .back:hover { color: var(--accent2); }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <p class="tag">MrMidnight</p>
+    <h1>SNAKE</h1>
+  </div>
+
+  <div class="scoreboard">
+    <div class="score-item">
+      <span class="score-label">Score</span>
+      <span class="score-val green" id="score">0</span>
+    </div>
+    <div class="score-item">
+      <span class="score-label">Best</span>
+      <span class="score-val" id="best">0</span>
+    </div>
+    <div class="score-item">
+      <span class="score-label">Level</span>
+      <span class="score-val" id="level">1</span>
+    </div>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="canvas" width="400" height="400"></canvas>
+    <div class="overlay" id="overlay">
+      <p class="overlay-title green" id="overlay-title">SNAKE</p>
+      <p class="overlay-sub" id="overlay-sub">
+        Guide the snake. Eat the fruit.<br>Don't crash.
+      </p>
+      <button class="btn-start" id="btn-start">[ START ]</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <span><span class="key">↑↓←→</span> move</span>
+    <span><span class="key">P</span> pause</span>
+  </div>
+
+  <a href="index.html" class="back">← back to portfolio</a>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx    = canvas.getContext('2d');
+
+    const COLS = 20;
+    const ROWS = 20;
+    const CELL = canvas.width / COLS;
+
+    const FRUITS = [
+      { color: '#ff4466', shadow: '#ff4466', shape: 'circle',   points: 10 },
+      { color: '#ffcc00', shadow: '#ffcc00', shape: 'square',   points: 15 },
+      { color: '#00cfff', shadow: '#00cfff', shape: 'diamond',  points: 20 },
+      { color: '#ff8800', shadow: '#ff8800', shape: 'triangle', points: 25 },
+      { color: '#cc44ff', shadow: '#cc44ff', shape: 'star',     points: 30 },
+    ];
+
+    const overlay      = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlaySub   = document.getElementById('overlay-sub');
+    const btnStart     = document.getElementById('btn-start');
+    const scoreEl      = document.getElementById('score');
+    const bestEl       = document.getElementById('best');
+    const levelEl      = document.getElementById('level');
+
+    let snake, dir, nextDir, food, score, best, level, speed;
+    let loopId, rafId, running, paused;
+    let lastStep, progress;
+
+    best = 0;
+
+    function init() {
+      snake   = [{ x:10,y:10 }, { x:9,y:10 }, { x:8,y:10 }];
+      dir     = { x:1, y:0 };
+      nextDir = { x:1, y:0 };
+      score   = 0;
+      level   = 1;
+      speed   = 150;
+      paused  = false;
+      lastStep = performance.now();
+      progress = 0;
+      spawnFood();
+      updateUI();
+    }
+
+    function spawnFood() {
+      let pos;
+      do {
+        pos = {
+          x: Math.floor(Math.random() * COLS),
+          y: Math.floor(Math.random() * ROWS),
+        };
+      } while (snake.some(s => s.x === pos.x && s.y === pos.y));
+      const type = FRUITS[Math.floor(Math.random() * FRUITS.length)];
+      food = { ...pos, ...type };
+    }
+
+    function updateUI() {
+      scoreEl.textContent = score;
+      bestEl.textContent  = best;
+      levelEl.textContent = level;
+    }
+
+    function step() {
+      dir = { ...nextDir };
+      const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+      if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) return gameOver();
+      if (snake.some(s => s.x === head.x && s.y === head.y)) return gameOver();
+
+      snake.unshift(head);
+
+      if (head.x === food.x && head.y === food.y) {
+        score += food.points * level;
+        if (score > best) best = score;
+        if (score % 100 === 0) {
+          level++;
+          speed = Math.max(60, speed - 15);
+        }
+        spawnFood();
+        updateUI();
+      } else {
+        snake.pop();
+      }
+    }
+
+    function drawSegment(x, y, i) {
+      const ratio = 1 - i / snake.length;
+      const alpha = 0.35 + ratio * 0.65;
+
+      ctx.fillStyle   = i === 0 ? `rgba(57,255,138,${alpha})` : `rgba(124,106,245,${alpha})`;
+      ctx.shadowColor = i === 0 ? '#39ff8a' : '#7c6af5';
+      ctx.shadowBlur  = i === 0 ? 10 : 4;
+
+      const pad = i === 0 ? 1 : 2;
+      const bx  = x * CELL + pad;
+      const by  = y * CELL + pad;
+      const s   = CELL - pad * 2;
+      const br  = 3;
+
+      ctx.beginPath();
+      ctx.moveTo(bx + br, by);
+      ctx.lineTo(bx + s - br, by);
+      ctx.quadraticCurveTo(bx + s, by,     bx + s, by + br);
+      ctx.lineTo(bx + s, by + s - br);
+      ctx.quadraticCurveTo(bx + s, by + s, bx + s - br, by + s);
+      ctx.lineTo(bx + br, by + s);
+      ctx.quadraticCurveTo(bx, by + s,     bx, by + s - br);
+      ctx.lineTo(bx, by + br);
+      ctx.quadraticCurveTo(bx, by,         bx + br, by);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawFruit(f) {
+      const cx = f.x * CELL + CELL / 2;
+      const cy = f.y * CELL + CELL / 2;
+      const r  = CELL / 2 - 3;
+
+      ctx.fillStyle   = f.color;
+      ctx.shadowColor = f.shadow;
+      ctx.shadowBlur  = 12;
+      ctx.beginPath();
+
+      switch (f.shape) {
+        case 'circle':
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          break;
+        case 'square':
+          ctx.rect(cx - r, cy - r, r * 2, r * 2);
+          break;
+        case 'diamond':
+          ctx.moveTo(cx,     cy - r);
+          ctx.lineTo(cx + r, cy);
+          ctx.lineTo(cx,     cy + r);
+          ctx.lineTo(cx - r, cy);
+          ctx.closePath();
+          break;
+        case 'triangle':
+          ctx.moveTo(cx,           cy - r);
+          ctx.lineTo(cx + r * 0.9, cy + r * 0.8);
+          ctx.lineTo(cx - r * 0.9, cy + r * 0.8);
+          ctx.closePath();
+          break;
+        case 'star': {
+          const spikes = 5;
+          const outerR = r, innerR = r * 0.45;
+          let rot = Math.PI / 2 * 3;
+          const inc = Math.PI / spikes;
+          ctx.moveTo(cx, cy - outerR);
+          for (let i = 0; i < spikes; i++) {
+            ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR); rot += inc;
+            ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR); rot += inc;
+          }
+          ctx.closePath();
+          break;
+        }
+      }
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    function gameLoop(ts) {
+      if (!running || paused) return;
+
+      /* how far between last step and next step (0..1) */
+      progress = Math.min((ts - lastStep) / speed, 1);
+
+      if (progress >= 1) {
+        step();
+        lastStep = ts;
+        progress = 0;
+        if (!running) return;
+      }
+
+      /* ── draw ── */
+      ctx.fillStyle = '#0a0a0f';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      /* grid */
+      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+      ctx.lineWidth = 0.5;
+      for (let x = 0; x <= COLS; x++) {
+        ctx.beginPath(); ctx.moveTo(x * CELL, 0); ctx.lineTo(x * CELL, canvas.height); ctx.stroke();
+      }
+      for (let y = 0; y <= ROWS; y++) {
+        ctx.beginPath(); ctx.moveTo(0, y * CELL); ctx.lineTo(canvas.width, y * CELL); ctx.stroke();
+      }
+
+      drawFruit(food);
+
+      /* draw snake segments — interpolate each segment toward the one ahead */
+      for (let i = snake.length - 1; i >= 0; i--) {
+        const seg  = snake[i];
+        const prev = snake[i - 1]; /* segment ahead in movement direction */
+
+        let rx = seg.x;
+        let ry = seg.y;
+
+        if (prev) {
+          /* smooth each segment toward the one in front */
+          rx += (prev.x - seg.x) * progress;
+          ry += (prev.y - seg.y) * progress;
+        }
+
+        drawSegment(rx, ry, i);
+      }
+
+      ctx.shadowBlur = 0;
+      rafId = requestAnimationFrame(gameLoop);
+    }
+
+    function gameOver() {
+      running = false;
+      cancelAnimationFrame(rafId);
+      if (score > best) best = score;
+      updateUI();
+
+      overlayTitle.textContent = 'GAME OVER';
+      overlayTitle.className   = 'overlay-title red';
+      overlaySub.innerHTML     = `Score: <strong>${score}</strong> &nbsp;|&nbsp; Best: <strong>${best}</strong>`;
+      btnStart.textContent     = '[ PLAY AGAIN ]';
+      overlay.classList.remove('hidden');
+    }
+
+    function startGame() {
+      init();
+      overlay.classList.add('hidden');
+      running  = true;
+      lastStep = performance.now();
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(gameLoop);
+    }
+
+    document.addEventListener('keydown', e => {
+      switch (e.key) {
+        case 'ArrowUp':    if (dir.y !== 1)  nextDir = { x:0,  y:-1 }; break;
+        case 'ArrowDown':  if (dir.y !== -1) nextDir = { x:0,  y:1  }; break;
+        case 'ArrowLeft':  if (dir.x !== 1)  nextDir = { x:-1, y:0  }; break;
+        case 'ArrowRight': if (dir.x !== -1) nextDir = { x:1,  y:0  }; break;
+        case 'p': case 'P':
+          if (!running) return;
+          paused = !paused;
+          if (!paused) { lastStep = performance.now(); rafId = requestAnimationFrame(gameLoop); }
+          break;
+      }
+      if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) e.preventDefault();
+    });
+
+    btnStart.addEventListener('click', startGame);
+
+    ctx.fillStyle = '#0a0a0f';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  </script>
+
+</body>
+</html>
